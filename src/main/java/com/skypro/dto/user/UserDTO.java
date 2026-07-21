@@ -31,7 +31,7 @@ public class UserDTO {
     @Schema(description = "Email", example = "john.doe@example.com")
     private String email;
 
-    @Schema(description = "URL аватара", example = "/avatars/123.jpg")
+    @Schema(description = "URL аватара", example = "/images/avatars/123.jpg")
     private String avatarUrl;
 
     @Schema(description = "Роль пользователя", example = "USER")

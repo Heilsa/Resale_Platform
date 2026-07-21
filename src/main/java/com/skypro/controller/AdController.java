@@ -1,11 +1,8 @@
 package com.skypro.controller;
 
 import com.skypro.dto.ResponseWrapperDTO;
-import com.skypro.dto.ad.AdDTO;
-import com.skypro.dto.ad.AdDetailsDTO;
-import com.skypro.dto.ad.AdsDTO;
-import com.skypro.dto.ad.CreateAdDTO;
-import com.skypro.dto.ad.UpdateAdDTO;
+import com.skypro.dto.ad.*;
+import com.skypro.service.AdService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -23,9 +20,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.LocalDateTime;
-import java.util.List;
-
 @Slf4j
 @RestController
 @RequestMapping("/ads")
@@ -34,7 +28,7 @@ import java.util.List;
 @SecurityRequirement(name = "JWT")
 public class AdController {
 
-    private static final String DEFAULT_IMAGE_URL = "/ads/1/image";
+    private final AdService adService;
 
     @Operation(
             summary = "Получение всех объявлений",
@@ -44,10 +38,7 @@ public class AdController {
     @GetMapping
     public ResponseEntity<AdsDTO> getAllAds() {
         log.info("Getting all ads");
-        return ResponseEntity.ok(AdsDTO.builder()
-                .count(1)
-                .results(List.of(createDefaultAdDTO()))
-                .build());
+        return ResponseEntity.ok(adService.getAllAds());
     }
 
     @Operation(
@@ -58,10 +49,7 @@ public class AdController {
     @GetMapping("/me")
     public ResponseEntity<AdsDTO> getMyAds() {
         log.info("Getting current user ads");
-        return ResponseEntity.ok(AdsDTO.builder()
-                .count(1)
-                .results(List.of(createDefaultAdDTO()))
-                .build());
+        return ResponseEntity.ok(adService.getMyAds());
     }
 
     @Operation(
@@ -78,7 +66,7 @@ public class AdController {
             @Parameter(description = "ID объявления", required = true)
             @PathVariable Long id) {
         log.info("Getting ad by id: {}", id);
-        return ResponseEntity.ok(createDefaultAdDetailsDTO());
+        return ResponseEntity.ok(adService.getAdById(id));
     }
 
     @Operation(
@@ -98,8 +86,9 @@ public class AdController {
             @Parameter(description = "Изображение объявления", required = true)
             @RequestPart("image") MultipartFile image) {
         log.info("Creating ad: {}, image size: {}", createAdDTO, image.getSize());
+        Long adId = adService.createAd(createAdDTO, image);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ResponseWrapperDTO.builder().id(1L).build());
+                .body(ResponseWrapperDTO.builder().id(adId).build());
     }
 
     @Operation(
@@ -121,13 +110,8 @@ public class AdController {
             @Parameter(description = "ID объявления", required = true)
             @PathVariable Long id,
             @Valid @RequestBody UpdateAdDTO updateAdDTO) {
-        log.info("Updating ad with id: {}, data: {}", id, updateAdDTO);
-        return ResponseEntity.ok(AdDTO.builder()
-                .id(id)
-                .title(updateAdDTO.getTitle())
-                .price(updateAdDTO.getPrice())
-                .imageUrl(DEFAULT_IMAGE_URL)
-                .build());
+        log.info("Updating ad with id: {}", id);
+        return ResponseEntity.ok(adService.updateAd(id, updateAdDTO));
     }
 
     @Operation(
@@ -148,6 +132,7 @@ public class AdController {
             @Parameter(description = "ID объявления", required = true)
             @PathVariable Long id) {
         log.info("Deleting ad with id: {}", id);
+        adService.deleteAd(id);
         return ResponseEntity.noContent().build();
     }
 
@@ -171,31 +156,7 @@ public class AdController {
             @Parameter(description = "Новое изображение", required = true)
             @RequestParam("image") MultipartFile image) {
         log.info("Updating image for ad: {}, file size: {}", id, image.getSize());
-        return ResponseEntity.ok(DEFAULT_IMAGE_URL);
-    }
-
-    private AdDTO createDefaultAdDTO() {
-        return AdDTO.builder()
-                .id(1L)
-                .title("iPhone 15 Pro")
-                .price(99999)
-                .imageUrl(DEFAULT_IMAGE_URL)
-                .build();
-    }
-
-    private AdDetailsDTO createDefaultAdDetailsDTO() {
-        return AdDetailsDTO.builder()
-                .id(1L)
-                .title("iPhone 15 Pro")
-                .description("Отличное состояние, полный комплект")
-                .price(99999)
-                .authorId(1L)
-                .authorFirstName("John")
-                .authorLastName("Doe")
-                .authorEmail("john.doe@example.com")
-                .imageUrl(DEFAULT_IMAGE_URL)
-                .createdAt(LocalDateTime.now())
-                .commentsCount(5)
-                .build();
+        String imageUrl = adService.updateAdImage(id, image);
+        return ResponseEntity.ok(imageUrl);
     }
 }

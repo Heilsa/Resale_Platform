@@ -4,6 +4,7 @@ import com.skypro.dto.ResponseWrapperDTO;
 import com.skypro.dto.comment.CommentDTO;
 import com.skypro.dto.comment.CommentsDTO;
 import com.skypro.dto.comment.CreateCommentDTO;
+import com.skypro.service.CommentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -19,9 +20,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDateTime;
-import java.util.List;
-
 @Slf4j
 @RestController
 @RequiredArgsConstructor
@@ -29,6 +27,8 @@ import java.util.List;
 @Tag(name = "Комментарии", description = "API для управления комментариями")
 @SecurityRequirement(name = "JWT")
 public class CommentController {
+
+    private final CommentService commentService;
 
     @Operation(
             summary = "Получение всех комментариев к объявлению",
@@ -40,21 +40,7 @@ public class CommentController {
             @Parameter(description = "ID объявления", required = true)
             @PathVariable Long adId) {
         log.info("Getting comments for ad: {}", adId);
-
-        CommentDTO comment = CommentDTO.builder()
-                .id(1L)
-                .authorId(1L)
-                .authorFirstName("John")
-                .authorLastName("Doe")
-                .authorAvatarUrl("/avatars/1.jpg")
-                .text("Отличный товар!")
-                .createdAt(LocalDateTime.now())
-                .build();
-
-        return ResponseEntity.ok(CommentsDTO.builder()
-                .count(1)
-                .results(List.of(comment))
-                .build());
+        return ResponseEntity.ok(commentService.getComments(adId));
     }
 
     @Operation(
@@ -75,8 +61,9 @@ public class CommentController {
             @PathVariable Long adId,
             @Valid @RequestBody CreateCommentDTO createCommentDTO) {
         log.info("Creating comment for ad: {}, text: {}", adId, createCommentDTO.getText());
+        Long commentId = commentService.createComment(adId, createCommentDTO);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ResponseWrapperDTO.builder().id(1L).build());
+                .body(ResponseWrapperDTO.builder().id(commentId).build());
     }
 
     @Operation(
@@ -99,6 +86,7 @@ public class CommentController {
             @Parameter(description = "ID комментария", required = true)
             @PathVariable Long commentId) {
         log.info("Deleting comment: {} from ad: {}", commentId, adId);
+        commentService.deleteComment(adId, commentId);
         return ResponseEntity.noContent().build();
     }
 
@@ -125,15 +113,6 @@ public class CommentController {
             @Valid @RequestBody CreateCommentDTO updateCommentDTO) {
         log.info("Updating comment: {} from ad: {}, text: {}",
                 commentId, adId, updateCommentDTO.getText());
-
-        return ResponseEntity.ok(CommentDTO.builder()
-                .id(commentId)
-                .authorId(1L)
-                .authorFirstName("John")
-                .authorLastName("Doe")
-                .authorAvatarUrl("/avatars/1.jpg")
-                .text(updateCommentDTO.getText())
-                .createdAt(LocalDateTime.now())
-                .build());
+        return ResponseEntity.ok(commentService.updateComment(adId, commentId, updateCommentDTO));
     }
 }

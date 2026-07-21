@@ -3,6 +3,7 @@ package com.skypro.controller;
 import com.skypro.dto.user.NewPasswordDTO;
 import com.skypro.dto.user.UpdateUserDTO;
 import com.skypro.dto.user.UserDTO;
+import com.skypro.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -27,6 +28,8 @@ import org.springframework.web.multipart.MultipartFile;
 @SecurityRequirement(name = "JWT")
 public class UserController {
 
+    private final UserService userService;
+
     @Operation(
             summary = "Получение текущего пользователя",
             description = "Возвращает информацию о текущем авторизованном пользователе"
@@ -39,16 +42,7 @@ public class UserController {
     @GetMapping("/me")
     public ResponseEntity<UserDTO> getCurrentUser() {
         log.info("Getting current user");
-        return ResponseEntity.ok(UserDTO.builder()
-                .id(1L)
-                .username("john_doe")
-                .firstName("John")
-                .lastName("Doe")
-                .phone("+7 (999) 123-45-67")
-                .email("john.doe@example.com")
-                .avatarUrl("/avatars/1.jpg")
-                .role("USER")
-                .build());
+        return ResponseEntity.ok(userService.getCurrentUser());
     }
 
     @Operation(
@@ -63,17 +57,8 @@ public class UserController {
     })
     @PatchMapping("/me")
     public ResponseEntity<UserDTO> updateCurrentUser(@Valid @RequestBody UpdateUserDTO updateUserDTO) {
-        log.info("Updating current user: {}", updateUserDTO);
-        return ResponseEntity.ok(UserDTO.builder()
-                .id(1L)
-                .username("john_doe")
-                .firstName(updateUserDTO.getFirstName())
-                .lastName(updateUserDTO.getLastName())
-                .phone(updateUserDTO.getPhone())
-                .email(updateUserDTO.getEmail())
-                .avatarUrl("/avatars/1.jpg")
-                .role("USER")
-                .build());
+        log.info("Updating current user");
+        return ResponseEntity.ok(userService.updateUser(updateUserDTO));
     }
 
     @Operation(
@@ -89,6 +74,7 @@ public class UserController {
     @PostMapping("/me/password")
     public ResponseEntity<Void> changePassword(@Valid @RequestBody NewPasswordDTO newPasswordDTO) {
         log.info("Changing password");
+        userService.changePassword(newPasswordDTO);
         return ResponseEntity.ok().build();
     }
 
@@ -108,7 +94,8 @@ public class UserController {
             @Parameter(description = "Файл аватара", required = true)
             @RequestParam("avatar") MultipartFile avatar) {
         log.info("Updating avatar, file size: {}", avatar.getSize());
-        return ResponseEntity.ok("/avatars/1.jpg");
+        String avatarUrl = userService.updateAvatar(avatar);
+        return ResponseEntity.ok(avatarUrl);
     }
 
     @Operation(
@@ -123,6 +110,7 @@ public class UserController {
     @DeleteMapping("/me/avatar")
     public ResponseEntity<Void> deleteAvatar() {
         log.info("Deleting avatar");
+        userService.deleteAvatar();
         return ResponseEntity.noContent().build();
     }
 }
