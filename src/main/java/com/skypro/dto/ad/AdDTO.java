@@ -22,6 +22,6 @@ public class AdDTO {
     @Schema(description = "Цена объявления", example = "99999")
     private Integer price;
 
-    @Schema(description = "URL изображения", example = "/ads/1/image")
+    @Schema(description = "URL изображения", example = "/images/ads/123.jpg")
     private String imageUrl;
 }

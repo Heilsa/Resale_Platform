@@ -39,7 +39,7 @@ public class AdDetailsDTO {
     @Schema(description = "Email автора", example = "john.doe@example.com")
     private String authorEmail;
 
-    @Schema(description = "URL изображения", example = "/ads/1/image")
+    @Schema(description = "URL изображения", example = "/images/ads/123.jpg")
     private String imageUrl;
 
     @Schema(description = "Дата создания", example = "2024-01-15T10:30:00")
