@@ -10,6 +10,15 @@ import org.springframework.stereotype.Component;
 import java.security.Key;
 import java.util.Date;
 
+/**
+ * Провайдер для работы с JWT токенами.
+ * <p>
+ * Предоставляет методы для генерации, валидации и извлечения данных из JWT токенов.
+ * </p>
+ *
+ * @author Artem
+ * @version 1.0
+ */
 @Slf4j
 @Component
 public class JwtTokenProvider {
@@ -24,6 +33,12 @@ public class JwtTokenProvider {
         return Keys.hmacShaKeyFor(jwtSecret.getBytes());
     }
 
+    /**
+     * Генерирует JWT токен для аутентифицированного пользователя.
+     *
+     * @param authentication объект аутентификации
+     * @return сгенерированный JWT токен
+     */
     public String generateToken(Authentication authentication) {
         CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
         Date now = new Date();
@@ -37,6 +52,12 @@ public class JwtTokenProvider {
                 .compact();
     }
 
+    /**
+     * Извлекает имя пользователя из JWT токена.
+     *
+     * @param token JWT токен
+     * @return имя пользователя
+     */
     public String getUsernameFromToken(String token) {
         Claims claims = Jwts.parserBuilder()
                 .setSigningKey(getSigningKey())
@@ -46,6 +67,12 @@ public class JwtTokenProvider {
         return claims.getSubject();
     }
 
+    /**
+     * Проверяет валидность JWT токена.
+     *
+     * @param token JWT токен
+     * @return true, если токен валидный, иначе false
+     */
     public boolean validateToken(String token) {
         try {
             Jwts.parserBuilder()

@@ -15,12 +15,23 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+/**
+ * Конфигурация безопасности Spring Security.
+ * <p>
+ * Настраивает фильтры, правила доступа к эндпоинтам, CORS и механизмы аутентификации.
+ * </p>
+ *
+ * @author Artem
+ * @version 1.0
+ */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 @RequiredArgsConstructor
-public class SecurityConfig {
+public class SecurityConfig implements WebMvcConfigurer {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
@@ -31,23 +42,34 @@ public class SecurityConfig {
             "/swagger-ui.html",
             "/swagger-ui/index.html",
             "/actuator/**",
-            "/images/**"
+            "/images/**",
+            "/login"
     };
 
+    /**
+     * Настраивает цепочку фильтров безопасности.
+     * <p>
+     * Отключает CSRF, устанавливает STATELESS сессии,
+     * определяет публичные и защищённые эндпоинты,
+     * добавляет JWT фильтр перед стандартным фильтром аутентификации.
+     * </p>
+     *
+     * @param http объект HttpSecurity для настройки
+     * @return настроенный SecurityFilterChain
+     * @throws Exception если произошла ошибка настройки
+     */
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // Публичные эндпоинты
                         .requestMatchers(AUTH_WHITELIST).permitAll()
-                        // GET /ads доступен всем
                         .requestMatchers(HttpMethod.GET, "/ads").permitAll()
                         .requestMatchers(HttpMethod.GET, "/ads/{id}").permitAll()
-                        // Доступ к картинкам
+                        .requestMatchers(HttpMethod.POST, "/ads").authenticated()
                         .requestMatchers("/images/**").permitAll()
-                        // Все остальные запросы требуют авторизации
+                        .requestMatchers("/ads/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
@@ -63,5 +85,15 @@ public class SecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    @Override
+    public void addCorsMappings(CorsRegistry registry) {
+        registry.addMapping("/**")
+                .allowedOrigins("http://localhost:3000")
+                .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+                .allowedHeaders("*")
+                .allowCredentials(true)
+                .maxAge(3600);
     }
 }

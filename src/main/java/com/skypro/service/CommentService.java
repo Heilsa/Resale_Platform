@@ -3,6 +3,7 @@ package com.skypro.service;
 import com.skypro.dto.comment.CommentDTO;
 import com.skypro.dto.comment.CommentsDTO;
 import com.skypro.dto.comment.CreateCommentDTO;
+import com.skypro.exception.NotFoundException;
 import com.skypro.mapper.CommentMapper;
 import com.skypro.model.Ad;
 import com.skypro.model.Comment;
@@ -19,6 +20,17 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Сервис для управления комментариями к объявлениям.
+ * <p>
+ * Предоставляет методы для создания, получения, обновления и удаления комментариев.
+ * Все методы проверяют права доступа: только автор комментария или администратор
+ * могут изменять или удалять комментарий.
+ * </p>
+ *
+ * @author Artem
+ * @version 1.0
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -29,9 +41,17 @@ public class CommentService {
     private final CommentMapper commentMapper;
     private final UserService userService;
 
+    /**
+     * Возвращает список всех комментариев к объявлению,
+     * отсортированных по дате создания (от новых к старым).
+     *
+     * @param adId ID объявления
+     * @return список комментариев
+     * @throws NotFoundException если объявление не найдено
+     */
     public CommentsDTO getComments(Long adId) {
         Ad ad = adRepository.findById(adId)
-                .orElseThrow(() -> new RuntimeException("Ad not found"));
+                .orElseThrow(() -> new NotFoundException("Ad not found"));
 
         List<Comment> comments = commentRepository.findByAdOrderByCreatedAtDesc(ad);
         List<CommentDTO> commentDTOs = comments.stream()
@@ -44,10 +64,18 @@ public class CommentService {
                 .build();
     }
 
+    /**
+     * Создает новый комментарий к объявлению.
+     *
+     * @param adId              ID объявления
+     * @param createCommentDTO  данные для создания комментария
+     * @return ID созданного комментария
+     * @throws NotFoundException если объявление не найдено
+     */
     @Transactional
     public Long createComment(Long adId, CreateCommentDTO createCommentDTO) {
         Ad ad = adRepository.findById(adId)
-                .orElseThrow(() -> new RuntimeException("Ad not found"));
+                .orElseThrow(() -> new NotFoundException("Ad not found"));
 
         User author = userService.getCurrentUserEntity();
 
@@ -60,14 +88,26 @@ public class CommentService {
         return savedComment.getId();
     }
 
+    /**
+     * Обновляет текст существующего комментария.
+     * <p>
+     * Проверяет, что текущий пользователь является автором комментария или администратором.
+     * </p>
+     *
+     * @param adId               ID объявления
+     * @param commentId          ID комментария
+     * @param updateCommentDTO   новый текст комментария
+     * @return обновлённый комментарий
+     * @throws NotFoundException если комментарий не найден
+     * @throws AccessDeniedException если пользователь не имеет прав на обновление
+     */
     @Transactional
     public CommentDTO updateComment(Long adId, Long commentId, CreateCommentDTO updateCommentDTO) {
         Comment comment = commentRepository.findById(commentId)
-                .orElseThrow(() -> new RuntimeException("Comment not found"));
+                .orElseThrow(() -> new NotFoundException("Comment not found"));
 
         User currentUser = userService.getCurrentUserEntity();
 
-        // Проверка прав: только автор или ADMIN
         if (!comment.getAuthor().getId().equals(currentUser.getId()) &&
                 !currentUser.getRole().equals(Role.ADMIN)) {
             log.warn("User {} tried to update comment {} without permission", currentUser.getUsername(), commentId);
@@ -80,14 +120,24 @@ public class CommentService {
         return commentMapper.toDto(updatedComment);
     }
 
+    /**
+     * Удаляет существующий комментарий.
+     * <p>
+     * Проверяет, что текущий пользователь является автором комментария или администратором.
+     * </p>
+     *
+     * @param adId      ID объявления
+     * @param commentId ID комментария
+     * @throws NotFoundException если комментарий не найден
+     * @throws AccessDeniedException если пользователь не имеет прав на удаление
+     */
     @Transactional
     public void deleteComment(Long adId, Long commentId) {
         Comment comment = commentRepository.findById(commentId)
-                .orElseThrow(() -> new RuntimeException("Comment not found"));
+                .orElseThrow(() -> new NotFoundException("Comment not found"));
 
         User currentUser = userService.getCurrentUserEntity();
 
-        // Проверка прав: только автор или ADMIN
         if (!comment.getAuthor().getId().equals(currentUser.getId()) &&
                 !currentUser.getRole().equals(Role.ADMIN)) {
             log.warn("User {} tried to delete comment {} without permission", currentUser.getUsername(), commentId);

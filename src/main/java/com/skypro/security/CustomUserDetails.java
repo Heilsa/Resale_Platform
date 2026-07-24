@@ -10,6 +10,16 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.util.Collection;
 import java.util.List;
 
+/**
+ * Реализация {@link UserDetails} для аутентификации пользователя в Spring Security.
+ * <p>
+ * Адаптирует сущность {@link User} для использования в Spring Security,
+ * предоставляя информацию о роли и статусе пользователя.
+ * </p>
+ *
+ * @author Artem
+ * @version 1.0
+ */
 @Getter
 @AllArgsConstructor
 public class CustomUserDetails implements UserDetails {
@@ -26,8 +36,7 @@ public class CustomUserDetails implements UserDetails {
         return user.getPassword();
     }
 
-    @Override
-    public String getUsername() {
+    @Override    public String getUsername() {
         return user.getUsername();
     }
 

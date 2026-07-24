@@ -17,6 +17,16 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
+/**
+ * Фильтр для аутентификации запросов по JWT токену.
+ * <p>
+ * Извлекает JWT токен из заголовка Authorization,
+ * проверяет его валидность и устанавливает аутентификацию в контекст Spring Security.
+ * </p>
+ *
+ * @author Artem
+ * @version 1.0
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -29,22 +39,35 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
 
+        String requestURI = request.getRequestURI();
+        String authHeader = request.getHeader("Authorization");
+
+        log.info("=== JWT FILTER ===");
+        log.info("Request URI: {}", requestURI);
+        log.info("Authorization header: {}", authHeader);
+
         try {
             String jwt = getJwtFromRequest(request);
+            log.info("JWT extracted: {}", jwt);
 
             if (StringUtils.hasText(jwt) && tokenProvider.validateToken(jwt)) {
                 String username = tokenProvider.getUsernameFromToken(jwt);
+                log.info("Username from token: {}", username);
+
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+                log.info("UserDetails loaded: {}", userDetails.getUsername());
 
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                         userDetails, null, userDetails.getAuthorities());
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
                 SecurityContextHolder.getContext().setAuthentication(authentication);
-                log.debug("Set authentication for user: {}", username);
+                log.info("✅ Authentication set for user: {}", username);
+            } else {
+                log.warn("❌ No valid JWT found for request: {}", requestURI);
             }
         } catch (Exception ex) {
-            log.error("Could not set user authentication in security context", ex);
+            log.error("❌ Could not set user authentication in security context", ex);
         }
 
         filterChain.doFilter(request, response);

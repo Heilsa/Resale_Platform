@@ -20,6 +20,16 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+/**
+ * Контроллер для управления данными пользователя.
+ * <p>
+ * Предоставляет REST API для получения, обновления профиля,
+ * смены пароля и управления аватаром текущего авторизованного пользователя.
+ * </p>
+ *
+ * @author Artem
+ * @version 1.0
+ */
 @Slf4j
 @RestController
 @RequestMapping("/users")
@@ -30,6 +40,11 @@ public class UserController {
 
     private final UserService userService;
 
+    /**
+     * Возвращает информацию о текущем авторизованном пользователе.
+     *
+     * @return данные пользователя в формате UserDTO
+     */
     @Operation(
             summary = "Получение текущего пользователя",
             description = "Возвращает информацию о текущем авторизованном пользователе"
@@ -45,6 +60,12 @@ public class UserController {
         return ResponseEntity.ok(userService.getCurrentUser());
     }
 
+    /**
+     * Обновляет данные текущего авторизованного пользователя.
+     *
+     * @param updateUserDTO новые данные пользователя
+     * @return обновлённые данные пользователя
+     */
     @Operation(
             summary = "Обновление пользователя",
             description = "Обновляет данные текущего авторизованного пользователя"
@@ -61,6 +82,12 @@ public class UserController {
         return ResponseEntity.ok(userService.updateUser(updateUserDTO));
     }
 
+    /**
+     * Изменяет пароль текущего авторизованного пользователя.
+     *
+     * @param newPasswordDTO старый и новый пароль
+     * @return статус 200 OK при успешной смене пароля
+     */
     @Operation(
             summary = "Смена пароля",
             description = "Изменяет пароль текущего авторизованного пользователя"
@@ -78,6 +105,12 @@ public class UserController {
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * Загружает новый аватар для текущего пользователя.
+     *
+     * @param avatar файл с изображением
+     * @return URL сохранённого аватара
+     */
     @Operation(
             summary = "Обновление аватара пользователя",
             description = "Загружает новый аватар для текущего пользователя"
@@ -98,6 +131,11 @@ public class UserController {
         return ResponseEntity.ok(avatarUrl);
     }
 
+    /**
+     * Удаляет аватар текущего пользователя.
+     *
+     * @return статус 204 No Content
+     */
     @Operation(
             summary = "Удаление аватара",
             description = "Удаляет аватар текущего пользователя"

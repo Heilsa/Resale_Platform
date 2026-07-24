@@ -12,6 +12,16 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Сущность объявления.
+ * <p>
+ * Представляет объявление о продаже товара. Содержит заголовок, описание, цену,
+ * изображение, информацию о создателе и список комментариев.
+ * </p>
+ *
+ * @author Artem
+ * @version 1.0
+ */
 @Data
 @Builder
 @NoArgsConstructor

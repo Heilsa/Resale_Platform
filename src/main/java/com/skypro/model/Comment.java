@@ -10,6 +10,16 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * Сущность комментария.
+ * <p>
+ * Представляет комментарий пользователя к объявлению. Содержит текст,
+ * информацию об авторе и связанное объявление.
+ * </p>
+ *
+ * @author Artem
+ * @version 1.0
+ */
 @Data
 @Builder
 @NoArgsConstructor

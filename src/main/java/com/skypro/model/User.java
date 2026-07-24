@@ -13,6 +13,16 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Сущность пользователя.
+ * <p>
+ * Представляет пользователя системы. Содержит личную информацию,
+ * данные для аутентификации, роль и связи с объявлениями и комментариями.
+ * </p>
+ *
+ * @author Artem
+ * @version 1.0
+ */
 @Data
 @Builder
 @NoArgsConstructor

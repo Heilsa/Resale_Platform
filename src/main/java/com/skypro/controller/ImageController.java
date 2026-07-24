@@ -12,6 +12,16 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Контроллер для получения изображений.
+ * <p>
+ * Предоставляет REST API для доступа к сохранённым изображениям
+ * (аватарам пользователей и картинкам объявлений).
+ * </p>
+ *
+ * @author Artem
+ * @version 1.0
+ */
 @Slf4j
 @RestController
 @RequiredArgsConstructor
@@ -20,6 +30,13 @@ public class ImageController {
 
     private final ImageService imageService;
 
+    /**
+     * Возвращает изображение по папке и имени файла.
+     *
+     * @param folder   папка (avatars или ads)
+     * @param filename имя файла с расширением
+     * @return массив байтов изображения
+     */
     @Operation(
             summary = "Получение изображения",
             description = "Возвращает изображение по папке и имени файла"

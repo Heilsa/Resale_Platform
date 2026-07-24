@@ -7,6 +7,16 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+/**
+ * Реализация {@link UserDetailsService} для загрузки пользователей из базы данных.
+ * <p>
+ * Использует {@link UserRepository} для поиска пользователя по имени пользователя
+ * и возвращает {@link CustomUserDetails}.
+ * </p>
+ *
+ * @author Artem
+ * @version 1.0
+ */
 @Service
 @RequiredArgsConstructor
 public class UserDetailsServiceImpl implements UserDetailsService {

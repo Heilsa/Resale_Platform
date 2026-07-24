@@ -10,9 +10,26 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/**
+ * Конфигурация Swagger/OpenAPI для документации API.
+ * <p>
+ * Настраивает заголовок, контактную информацию, лицензию и схему безопасности JWT.
+ * </p>
+ *
+ * @author Artem
+ * @version 1.0
+ */
 @Configuration
 public class SwaggerConfig {
 
+    /**
+     * Создаёт кастомную конфигурацию OpenAPI.
+     * <p>
+     * Добавляет информацию об API, контактные данные, лицензию и схему безопасности JWT.
+     * </p>
+     *
+     * @return объект OpenAPI с настройками
+     */
     @Bean
     public OpenAPI customOpenAPI() {
         return new OpenAPI()

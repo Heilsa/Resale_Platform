@@ -19,6 +19,16 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Контроллер для аутентификации и регистрации пользователей.
+ * <p>
+ * Предоставляет REST API для входа в систему и создания новых аккаунтов.
+ * Эндпоинты этого контроллера доступны без авторизации.
+ * </p>
+ *
+ * @author Artem
+ * @version 1.0
+ */
 @Slf4j
 @RestController
 @RequestMapping("/auth")
@@ -28,6 +38,16 @@ public class AuthController {
 
     private final AuthService authService;
 
+    /**
+     * Выполняет вход пользователя в систему.
+     * <p>
+     * При успешной аутентификации возвращает JWT токен,
+     * который необходимо использовать для авторизации в защищённых эндпоинтах.
+     * </p>
+     *
+     * @param loginDTO данные для входа (имя пользователя, пароль)
+     * @return JWT токен в теле ответа
+     */
     @Operation(
             summary = "Вход в систему",
             description = "Аутентификация пользователя по имени пользователя и паролю"
@@ -44,6 +64,16 @@ public class AuthController {
         return ResponseEntity.ok(token);
     }
 
+    /**
+     * Регистрирует нового пользователя.
+     * <p>
+     * Создаёт нового пользователя с ролью USER.
+     * Проверяет уникальность имени пользователя и email.
+     * </p>
+     *
+     * @param registerDTO данные для регистрации
+     * @return статус 201 Created при успешной регистрации
+     */
     @Operation(
             summary = "Регистрация",
             description = "Регистрация нового пользователя в системе"

@@ -8,11 +8,35 @@ import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 
+/**
+ * Маппер для преобразования сущности {@link User} в DTO и обратно.
+ * <p>
+ * Использует библиотеку MapStruct для автоматической генерации кода маппинга.
+ * </p>
+ *
+ * @author Artem
+ * @version 1.0
+ */
 @Mapper(componentModel = "spring", nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
 public interface UserMapper {
 
+    /**
+     * Преобразует сущность пользователя в DTO.
+     *
+     * @param user сущность пользователя
+     * @return DTO пользователя
+     */
     UserDTO toDto(User user);
 
+    /**
+     * Обновляет существующую сущность пользователя из DTO.
+     * <p>
+     * Игнорирует поля, которые не должны обновляться: id, username, password, role, avatarUrl, createdAt, updatedAt, ads, comments, enabled.
+     * </p>
+     *
+     * @param dto  DTO с новыми данными
+     * @param user сущность для обновления
+     */
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "username", ignore = true)
     @Mapping(target = "password", ignore = true)

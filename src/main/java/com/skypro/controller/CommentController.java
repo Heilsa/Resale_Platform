@@ -20,6 +20,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * Контроллер для управления комментариями к объявлениям.
+ * <p>
+ * Предоставляет REST API для создания, получения, обновления и удаления комментариев.
+ * </p>
+ *
+ * @author Artem
+ * @version 1.0
+ */
 @Slf4j
 @RestController
 @RequiredArgsConstructor
@@ -30,6 +39,12 @@ public class CommentController {
 
     private final CommentService commentService;
 
+    /**
+     * Возвращает список всех комментариев к объявлению.
+     *
+     * @param adId ID объявления
+     * @return список комментариев
+     */
     @Operation(
             summary = "Получение всех комментариев к объявлению",
             description = "Возвращает список всех комментариев для указанного объявления"
@@ -43,6 +58,13 @@ public class CommentController {
         return ResponseEntity.ok(commentService.getComments(adId));
     }
 
+    /**
+     * Создает новый комментарий к объявлению.
+     *
+     * @param adId              ID объявления
+     * @param createCommentDTO  текст комментария
+     * @return ID созданного комментария
+     */
     @Operation(
             summary = "Создание комментария к объявлению",
             description = "Создает новый комментарий для указанного объявления"
@@ -66,6 +88,13 @@ public class CommentController {
                 .body(ResponseWrapperDTO.builder().id(commentId).build());
     }
 
+    /**
+     * Удаляет существующий комментарий.
+     *
+     * @param adId      ID объявления
+     * @param commentId ID комментария
+     * @return статус 204 No Content
+     */
     @Operation(
             summary = "Удаление комментария",
             description = "Удаляет существующий комментарий"
@@ -90,6 +119,14 @@ public class CommentController {
         return ResponseEntity.noContent().build();
     }
 
+    /**
+     * Обновляет текст существующего комментария.
+     *
+     * @param adId               ID объявления
+     * @param commentId          ID комментария
+     * @param updateCommentDTO   новый текст комментария
+     * @return обновлённый комментарий
+     */
     @Operation(
             summary = "Обновление комментария",
             description = "Обновляет текст существующего комментария"
