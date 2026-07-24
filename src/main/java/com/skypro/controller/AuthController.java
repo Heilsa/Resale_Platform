@@ -2,6 +2,7 @@ package com.skypro.controller;
 
 import com.skypro.dto.auth.LoginDTO;
 import com.skypro.dto.auth.RegisterDTO;
+import com.skypro.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -18,6 +19,16 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Контроллер для аутентификации и регистрации пользователей.
+ * <p>
+ * Предоставляет REST API для входа в систему и создания новых аккаунтов.
+ * Эндпоинты этого контроллера доступны без авторизации.
+ * </p>
+ *
+ * @author Artem
+ * @version 1.0
+ */
 @Slf4j
 @RestController
 @RequestMapping("/auth")
@@ -25,6 +36,18 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Аутентификация", description = "API для аутентификации и регистрации пользователей")
 public class AuthController {
 
+    private final AuthService authService;
+
+    /**
+     * Выполняет вход пользователя в систему.
+     * <p>
+     * При успешной аутентификации возвращает JWT токен,
+     * который необходимо использовать для авторизации в защищённых эндпоинтах.
+     * </p>
+     *
+     * @param loginDTO данные для входа (имя пользователя, пароль)
+     * @return JWT токен в теле ответа
+     */
     @Operation(
             summary = "Вход в систему",
             description = "Аутентификация пользователя по имени пользователя и паролю"
@@ -35,11 +58,22 @@ public class AuthController {
                     content = @Content(schema = @Schema(hidden = true)))
     })
     @PostMapping("/login")
-    public ResponseEntity<Void> login(@Valid @RequestBody LoginDTO loginDTO) {
+    public ResponseEntity<String> login(@Valid @RequestBody LoginDTO loginDTO) {
         log.info("Login request for user: {}", loginDTO.getUsername());
-        return ResponseEntity.ok().build();
+        String token = authService.login(loginDTO);
+        return ResponseEntity.ok(token);
     }
 
+    /**
+     * Регистрирует нового пользователя.
+     * <p>
+     * Создаёт нового пользователя с ролью USER.
+     * Проверяет уникальность имени пользователя и email.
+     * </p>
+     *
+     * @param registerDTO данные для регистрации
+     * @return статус 201 Created при успешной регистрации
+     */
     @Operation(
             summary = "Регистрация",
             description = "Регистрация нового пользователя в системе"
@@ -53,6 +87,7 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<Void> register(@Valid @RequestBody RegisterDTO registerDTO) {
         log.info("Register request for user: {}", registerDTO.getUsername());
+        authService.register(registerDTO);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 }

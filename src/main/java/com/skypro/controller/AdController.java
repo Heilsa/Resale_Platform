@@ -1,11 +1,9 @@
 package com.skypro.controller;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.skypro.dto.ResponseWrapperDTO;
-import com.skypro.dto.ad.AdDTO;
-import com.skypro.dto.ad.AdDetailsDTO;
-import com.skypro.dto.ad.AdsDTO;
-import com.skypro.dto.ad.CreateAdDTO;
-import com.skypro.dto.ad.UpdateAdDTO;
+import com.skypro.dto.ad.*;
+import com.skypro.service.AdService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -23,9 +21,16 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.LocalDateTime;
-import java.util.List;
-
+/**
+ * Контроллер для управления объявлениями.
+ * <p>
+ * Предоставляет REST API для создания, получения, обновления и удаления объявлений,
+ * а также для работы с изображениями объявлений.
+ * </p>
+ *
+ * @author Artem
+ * @version 1.0
+ */
 @Slf4j
 @RestController
 @RequestMapping("/ads")
@@ -34,8 +39,14 @@ import java.util.List;
 @SecurityRequirement(name = "JWT")
 public class AdController {
 
-    private static final String DEFAULT_IMAGE_URL = "/ads/1/image";
+    private final AdService adService;
+    private final ObjectMapper objectMapper;
 
+    /**
+     * Возвращает список всех объявлений.
+     *
+     * @return список объявлений
+     */
     @Operation(
             summary = "Получение всех объявлений",
             description = "Возвращает список всех объявлений"
@@ -44,12 +55,14 @@ public class AdController {
     @GetMapping
     public ResponseEntity<AdsDTO> getAllAds() {
         log.info("Getting all ads");
-        return ResponseEntity.ok(AdsDTO.builder()
-                .count(1)
-                .results(List.of(createDefaultAdDTO()))
-                .build());
+        return ResponseEntity.ok(adService.getAllAds());
     }
 
+    /**
+     * Возвращает список объявлений текущего авторизованного пользователя.
+     *
+     * @return список объявлений пользователя
+     */
     @Operation(
             summary = "Получение объявлений текущего пользователя",
             description = "Возвращает список объявлений текущего авторизованного пользователя"
@@ -58,12 +71,15 @@ public class AdController {
     @GetMapping("/me")
     public ResponseEntity<AdsDTO> getMyAds() {
         log.info("Getting current user ads");
-        return ResponseEntity.ok(AdsDTO.builder()
-                .count(1)
-                .results(List.of(createDefaultAdDTO()))
-                .build());
+        return ResponseEntity.ok(adService.getMyAds());
     }
 
+    /**
+     * Возвращает детальную информацию об объявлении по ID.
+     *
+     * @param id ID объявления
+     * @return детальная информация об объявлении
+     */
     @Operation(
             summary = "Получение объявления по ID",
             description = "Возвращает детальную информацию об объявлении"
@@ -78,9 +94,16 @@ public class AdController {
             @Parameter(description = "ID объявления", required = true)
             @PathVariable Long id) {
         log.info("Getting ad by id: {}", id);
-        return ResponseEntity.ok(createDefaultAdDetailsDTO());
+        return ResponseEntity.ok(adService.getAdById(id));
     }
 
+    /**
+     * Создает новое объявление с изображением.
+     *
+     * @param propertiesJson JSON с данными объявления
+     * @param image          файл с изображением
+     * @return ID созданного объявления
+     */
     @Operation(
             summary = "Создание объявления",
             description = "Создает новое объявление с изображением"
@@ -93,15 +116,37 @@ public class AdController {
     })
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ResponseWrapperDTO> createAd(
-            @Parameter(description = "Данные объявления", required = true)
-            @RequestPart("properties") CreateAdDTO createAdDTO,
+            @Parameter(description = "Данные объявления (JSON)", required = true)
+            @RequestParam("properties") String propertiesJson,
             @Parameter(description = "Изображение объявления", required = true)
-            @RequestPart("image") MultipartFile image) {
-        log.info("Creating ad: {}, image size: {}", createAdDTO, image.getSize());
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ResponseWrapperDTO.builder().id(1L).build());
+            @RequestParam("image") MultipartFile image) {
+
+        log.info("=== CREATE AD CONTROLLER CALLED ===");
+        log.info("Properties JSON: {}", propertiesJson);
+        log.info("Image name: {}, size: {} bytes", image.getOriginalFilename(), image.getSize());
+
+        try {
+            CreateAdDTO createAdDTO = objectMapper.readValue(propertiesJson, CreateAdDTO.class);
+            log.info("Parsed DTO: {}", createAdDTO);
+
+            Long adId = adService.createAd(createAdDTO, image);
+            log.info("Ad created with ID: {}", adId);
+
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(ResponseWrapperDTO.builder().id(adId).build());
+        } catch (Exception e) {
+            log.error("Failed to parse properties JSON", e);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }
     }
 
+    /**
+     * Обновляет данные существующего объявления.
+     *
+     * @param id           ID объявления
+     * @param updateAdDTO  новые данные объявления
+     * @return обновлённое объявление
+     */
     @Operation(
             summary = "Обновление объявления",
             description = "Обновляет данные существующего объявления"
@@ -121,15 +166,16 @@ public class AdController {
             @Parameter(description = "ID объявления", required = true)
             @PathVariable Long id,
             @Valid @RequestBody UpdateAdDTO updateAdDTO) {
-        log.info("Updating ad with id: {}, data: {}", id, updateAdDTO);
-        return ResponseEntity.ok(AdDTO.builder()
-                .id(id)
-                .title(updateAdDTO.getTitle())
-                .price(updateAdDTO.getPrice())
-                .imageUrl(DEFAULT_IMAGE_URL)
-                .build());
+        log.info("Updating ad with id: {}", id);
+        return ResponseEntity.ok(adService.updateAd(id, updateAdDTO));
     }
 
+    /**
+     * Удаляет существующее объявление.
+     *
+     * @param id ID объявления
+     * @return статус 204 No Content
+     */
     @Operation(
             summary = "Удаление объявления",
             description = "Удаляет существующее объявление"
@@ -148,9 +194,17 @@ public class AdController {
             @Parameter(description = "ID объявления", required = true)
             @PathVariable Long id) {
         log.info("Deleting ad with id: {}", id);
+        adService.deleteAd(id);
         return ResponseEntity.noContent().build();
     }
 
+    /**
+     * Обновляет изображение существующего объявления.
+     *
+     * @param id    ID объявления
+     * @param image новый файл изображения
+     * @return URL нового изображения
+     */
     @Operation(
             summary = "Обновление изображения объявления",
             description = "Обновляет изображение существующего объявления"
@@ -171,31 +225,7 @@ public class AdController {
             @Parameter(description = "Новое изображение", required = true)
             @RequestParam("image") MultipartFile image) {
         log.info("Updating image for ad: {}, file size: {}", id, image.getSize());
-        return ResponseEntity.ok(DEFAULT_IMAGE_URL);
-    }
-
-    private AdDTO createDefaultAdDTO() {
-        return AdDTO.builder()
-                .id(1L)
-                .title("iPhone 15 Pro")
-                .price(99999)
-                .imageUrl(DEFAULT_IMAGE_URL)
-                .build();
-    }
-
-    private AdDetailsDTO createDefaultAdDetailsDTO() {
-        return AdDetailsDTO.builder()
-                .id(1L)
-                .title("iPhone 15 Pro")
-                .description("Отличное состояние, полный комплект")
-                .price(99999)
-                .authorId(1L)
-                .authorFirstName("John")
-                .authorLastName("Doe")
-                .authorEmail("john.doe@example.com")
-                .imageUrl(DEFAULT_IMAGE_URL)
-                .createdAt(LocalDateTime.now())
-                .commentsCount(5)
-                .build();
+        String imageUrl = adService.updateAdImage(id, image);
+        return ResponseEntity.ok(imageUrl);
     }
 }

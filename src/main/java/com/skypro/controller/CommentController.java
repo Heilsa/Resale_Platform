@@ -4,6 +4,7 @@ import com.skypro.dto.ResponseWrapperDTO;
 import com.skypro.dto.comment.CommentDTO;
 import com.skypro.dto.comment.CommentsDTO;
 import com.skypro.dto.comment.CreateCommentDTO;
+import com.skypro.service.CommentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -19,9 +20,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDateTime;
-import java.util.List;
-
+/**
+ * Контроллер для управления комментариями к объявлениям.
+ * <p>
+ * Предоставляет REST API для создания, получения, обновления и удаления комментариев.
+ * </p>
+ *
+ * @author Artem
+ * @version 1.0
+ */
 @Slf4j
 @RestController
 @RequiredArgsConstructor
@@ -30,6 +37,14 @@ import java.util.List;
 @SecurityRequirement(name = "JWT")
 public class CommentController {
 
+    private final CommentService commentService;
+
+    /**
+     * Возвращает список всех комментариев к объявлению.
+     *
+     * @param adId ID объявления
+     * @return список комментариев
+     */
     @Operation(
             summary = "Получение всех комментариев к объявлению",
             description = "Возвращает список всех комментариев для указанного объявления"
@@ -40,23 +55,16 @@ public class CommentController {
             @Parameter(description = "ID объявления", required = true)
             @PathVariable Long adId) {
         log.info("Getting comments for ad: {}", adId);
-
-        CommentDTO comment = CommentDTO.builder()
-                .id(1L)
-                .authorId(1L)
-                .authorFirstName("John")
-                .authorLastName("Doe")
-                .authorAvatarUrl("/avatars/1.jpg")
-                .text("Отличный товар!")
-                .createdAt(LocalDateTime.now())
-                .build();
-
-        return ResponseEntity.ok(CommentsDTO.builder()
-                .count(1)
-                .results(List.of(comment))
-                .build());
+        return ResponseEntity.ok(commentService.getComments(adId));
     }
 
+    /**
+     * Создает новый комментарий к объявлению.
+     *
+     * @param adId              ID объявления
+     * @param createCommentDTO  текст комментария
+     * @return ID созданного комментария
+     */
     @Operation(
             summary = "Создание комментария к объявлению",
             description = "Создает новый комментарий для указанного объявления"
@@ -75,10 +83,18 @@ public class CommentController {
             @PathVariable Long adId,
             @Valid @RequestBody CreateCommentDTO createCommentDTO) {
         log.info("Creating comment for ad: {}, text: {}", adId, createCommentDTO.getText());
+        Long commentId = commentService.createComment(adId, createCommentDTO);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ResponseWrapperDTO.builder().id(1L).build());
+                .body(ResponseWrapperDTO.builder().id(commentId).build());
     }
 
+    /**
+     * Удаляет существующий комментарий.
+     *
+     * @param adId      ID объявления
+     * @param commentId ID комментария
+     * @return статус 204 No Content
+     */
     @Operation(
             summary = "Удаление комментария",
             description = "Удаляет существующий комментарий"
@@ -99,9 +115,18 @@ public class CommentController {
             @Parameter(description = "ID комментария", required = true)
             @PathVariable Long commentId) {
         log.info("Deleting comment: {} from ad: {}", commentId, adId);
+        commentService.deleteComment(adId, commentId);
         return ResponseEntity.noContent().build();
     }
 
+    /**
+     * Обновляет текст существующего комментария.
+     *
+     * @param adId               ID объявления
+     * @param commentId          ID комментария
+     * @param updateCommentDTO   новый текст комментария
+     * @return обновлённый комментарий
+     */
     @Operation(
             summary = "Обновление комментария",
             description = "Обновляет текст существующего комментария"
@@ -125,15 +150,6 @@ public class CommentController {
             @Valid @RequestBody CreateCommentDTO updateCommentDTO) {
         log.info("Updating comment: {} from ad: {}, text: {}",
                 commentId, adId, updateCommentDTO.getText());
-
-        return ResponseEntity.ok(CommentDTO.builder()
-                .id(commentId)
-                .authorId(1L)
-                .authorFirstName("John")
-                .authorLastName("Doe")
-                .authorAvatarUrl("/avatars/1.jpg")
-                .text(updateCommentDTO.getText())
-                .createdAt(LocalDateTime.now())
-                .build());
+        return ResponseEntity.ok(commentService.updateComment(adId, commentId, updateCommentDTO));
     }
 }

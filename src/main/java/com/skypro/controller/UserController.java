@@ -3,6 +3,7 @@ package com.skypro.controller;
 import com.skypro.dto.user.NewPasswordDTO;
 import com.skypro.dto.user.UpdateUserDTO;
 import com.skypro.dto.user.UserDTO;
+import com.skypro.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -19,6 +20,16 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+/**
+ * Контроллер для управления данными пользователя.
+ * <p>
+ * Предоставляет REST API для получения, обновления профиля,
+ * смены пароля и управления аватаром текущего авторизованного пользователя.
+ * </p>
+ *
+ * @author Artem
+ * @version 1.0
+ */
 @Slf4j
 @RestController
 @RequestMapping("/users")
@@ -27,6 +38,13 @@ import org.springframework.web.multipart.MultipartFile;
 @SecurityRequirement(name = "JWT")
 public class UserController {
 
+    private final UserService userService;
+
+    /**
+     * Возвращает информацию о текущем авторизованном пользователе.
+     *
+     * @return данные пользователя в формате UserDTO
+     */
     @Operation(
             summary = "Получение текущего пользователя",
             description = "Возвращает информацию о текущем авторизованном пользователе"
@@ -39,18 +57,15 @@ public class UserController {
     @GetMapping("/me")
     public ResponseEntity<UserDTO> getCurrentUser() {
         log.info("Getting current user");
-        return ResponseEntity.ok(UserDTO.builder()
-                .id(1L)
-                .username("john_doe")
-                .firstName("John")
-                .lastName("Doe")
-                .phone("+7 (999) 123-45-67")
-                .email("john.doe@example.com")
-                .avatarUrl("/avatars/1.jpg")
-                .role("USER")
-                .build());
+        return ResponseEntity.ok(userService.getCurrentUser());
     }
 
+    /**
+     * Обновляет данные текущего авторизованного пользователя.
+     *
+     * @param updateUserDTO новые данные пользователя
+     * @return обновлённые данные пользователя
+     */
     @Operation(
             summary = "Обновление пользователя",
             description = "Обновляет данные текущего авторизованного пользователя"
@@ -63,19 +78,16 @@ public class UserController {
     })
     @PatchMapping("/me")
     public ResponseEntity<UserDTO> updateCurrentUser(@Valid @RequestBody UpdateUserDTO updateUserDTO) {
-        log.info("Updating current user: {}", updateUserDTO);
-        return ResponseEntity.ok(UserDTO.builder()
-                .id(1L)
-                .username("john_doe")
-                .firstName(updateUserDTO.getFirstName())
-                .lastName(updateUserDTO.getLastName())
-                .phone(updateUserDTO.getPhone())
-                .email(updateUserDTO.getEmail())
-                .avatarUrl("/avatars/1.jpg")
-                .role("USER")
-                .build());
+        log.info("Updating current user");
+        return ResponseEntity.ok(userService.updateUser(updateUserDTO));
     }
 
+    /**
+     * Изменяет пароль текущего авторизованного пользователя.
+     *
+     * @param newPasswordDTO старый и новый пароль
+     * @return статус 200 OK при успешной смене пароля
+     */
     @Operation(
             summary = "Смена пароля",
             description = "Изменяет пароль текущего авторизованного пользователя"
@@ -89,9 +101,16 @@ public class UserController {
     @PostMapping("/me/password")
     public ResponseEntity<Void> changePassword(@Valid @RequestBody NewPasswordDTO newPasswordDTO) {
         log.info("Changing password");
+        userService.changePassword(newPasswordDTO);
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * Загружает новый аватар для текущего пользователя.
+     *
+     * @param avatar файл с изображением
+     * @return URL сохранённого аватара
+     */
     @Operation(
             summary = "Обновление аватара пользователя",
             description = "Загружает новый аватар для текущего пользователя"
@@ -108,9 +127,15 @@ public class UserController {
             @Parameter(description = "Файл аватара", required = true)
             @RequestParam("avatar") MultipartFile avatar) {
         log.info("Updating avatar, file size: {}", avatar.getSize());
-        return ResponseEntity.ok("/avatars/1.jpg");
+        String avatarUrl = userService.updateAvatar(avatar);
+        return ResponseEntity.ok(avatarUrl);
     }
 
+    /**
+     * Удаляет аватар текущего пользователя.
+     *
+     * @return статус 204 No Content
+     */
     @Operation(
             summary = "Удаление аватара",
             description = "Удаляет аватар текущего пользователя"
@@ -123,6 +148,7 @@ public class UserController {
     @DeleteMapping("/me/avatar")
     public ResponseEntity<Void> deleteAvatar() {
         log.info("Deleting avatar");
+        userService.deleteAvatar();
         return ResponseEntity.noContent().build();
     }
 }
